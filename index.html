@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>হিমুর মজার দৌড় 🏃‍♀️🎂</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #a8c1ef 0%, #fed6e3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            text-align: center;
+        }
+        #game-container {
+            width: 400px;
+            height: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+            cursor: none;
+        }
+        h1 {
+            color: #333;
+            font-size: 22px;
+            margin-top: 15px;
+        }
+        #score {
+            font-size: 24px;
+            color: #ff477e;
+            font-weight: bold;
+        }
+        #popup-text {
+            font-size: 18px;
+            color: #2ec4b6;
+            font-weight: bold;
+            position: absolute;
+            top: 80px;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        #himu {
+            font-size: 50px;
+            position: absolute;
+            bottom: 20px;
+            left: 175px;
+            transition: left 0.05s ease;
+            z-index: 5;
+        }
+        .item {
+            font-size: 35px;
+            position: absolute;
+            top: -50px;
+            animation: fall 2.5s linear;
+        }
+        @keyframes fall {
+            0% { top: -50px; }
+            100% { top: 650px; }
+        }
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10;
+        }
+        .funny-cry {
+            color: #ff3333;
+            font-size: 26px;
+            font-weight: bold;
+            margin: 15px 0;
+            animation: shake 0.5s infinite;
+        }
+        .restart-btn {
+            background: #ff477e;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            100% { transform: translate(-1px, -2px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>হিমুর মজার দৌড় 🏃‍♀️🍰</h1>
+        <p>রসগোল্লা খাও, পয়েন্ট বাড়াও!</p>
+        <div id="score">পয়েন্ট: 0</div>
+        
+        <!-- রসগোল্লা খেলে এই লেখাটি ভেসে উঠবে -->
+        <div id="popup-text">আরেহ্ এটা তো অনেক মজা! 😍</div>
+        
+        <!-- হিমু ক্যারেক্টার -->
+        <div id="himu">🏃‍♀️</div>
+
+        <!-- গেম ওভার স্ক্রিন (মরিচ খেলে) -->
+        <div id="game-over-screen">
+            <h2>গেম ওভার! 🌶️😭</h2>
+            <div class="funny-cry">"আম্মু বাঁচাও, পানি পানি!"</div>
+            <div id="final-score" style="font-size: 20px; color: #555;">ফাইনাল পয়েন্ট: 0</div>
+            <button class="restart-btn" onclick="startGame()">আবার খেলো</button>
+        </div>
+    </div>
+
+    <script>
+        const gameContainer = document.getElementById('game-container');
+        const himu = document.getElementById('himu');
+        const scoreDisplay = document.getElementById('score');
+        const popupText = document.getElementById('popup-text');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreDisplay = document.getElementById('final-score');
+
+        let score = 0;
+        let gameActive = false;
+        let itemsInterval;
+
+        // মাউস এবং টাচ কন্ট্রোল (পিসি ও মোবাইল দুইটার জন্যই)
+        function moveHimu(clientX) {
+            if (!gameActive) return;
+            const containerRect = gameContainer.getBoundingClientRect();
+            let mouseX = clientX - containerRect.left;
+            
+            if (mouseX < 25) mouseX = 25;
+            if (mouseX > 375) mouseX = 375;
+            
+            himu.style.left = (mouseX - 25) + 'px';
+        }
+
+        gameContainer.addEventListener('mousemove', (e) => moveHimu(e.clientX));
+        gameContainer.addEventListener('touchmove', (e) => {
+            moveHimu(e.touches[0].clientX);
+        });
+
+        // রসগোল্লা খেলে পপ-আপ মেসেজ দেখানো
+        function showPopup() {
+            popupText.style.opacity = '1';
+            setTimeout(() => {
+                popupText.style.opacity = '0';
+            }, 800);
+        }
+
+        function createItem() {
+            if (!gameActive) return;
+            const item = document.createElement('div');
+            item.classList.add('item');
+            
+            // ৬৫% সুযোগে রসগোল্লা, ৩৫% সুযোগে মরিচ
+            const isRosogolla = Math.random() < 0.65;
+            item.textContent = isRosogolla ? '🍡' : '🌶️';
+            item.dataset.type = isRosogolla ? 'sweet' : 'spicy';
+
+            item.style.left = Math.random() * 340 + 'px';
+            gameContainer.appendChild(item);
+
+            item.addEventListener('animationend', () => {
+                if(gameContainer.contains(item)) gameContainer.removeChild(item);
+            });
+
+            const collisionCheck = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(collisionCheck);
+                    return;
+                }
+                const himuRect = himu.getBoundingClientRect();
+                const itemRect = item.getBoundingClientRect();
+
+                if (
+                    himuRect.left < itemRect.right &&
+                    himuRect.right > itemRect.left &&
+                    himuRect.top < itemRect.bottom &&
+                    himuRect.bottom > itemRect.top
+                ) {
+                    if (item.dataset.type === 'sweet') {
+                        score += 10;
+                        scoreDisplay.textContent = 'পয়েন্ট: ' + score;
+                        showPopup(); // "আরেহ্ এটা তো অনেক মজা!" দেখাবে
+                    } else {
+                        endGame(); // গেম ওভার হয়ে "আম্মু বাঁচাও, পানি পানি!" দেখাবে
+                    }
+                    clearInterval(collisionCheck);
+                    if(gameContainer.contains(item)) gameContainer.removeChild(item);
+                }
+            }, 50);
+        }
+
+        function startGame() {
+            score = 0;
+            scoreDisplay.textContent = 'পয়েন্ট: 0';
+            gameActive = true;
+            gameOverScreen.style.display = 'none';
+            
+            const items = document.querySelectorAll('.item');
+            items.forEach(item => gameContainer.removeChild(item));
+
+            itemsInterval = setInterval(createItem, 900); // ৯০০ মিলি-সেকেন্ড পর পর পড়বে
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(itemsInterval);
+            finalScoreDisplay.textContent = 'ফাইনাল পয়েন্ট: ' + score;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        startGame();
+    </script>
+
+</body>
+</html>
